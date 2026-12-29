@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { PrismaService } from '@/core/database/prisma.service';
 import { SessionService } from '@/modules/auth/session.service';
+import { LocationsService } from '@/modules/locations/locations.service';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -10,7 +11,11 @@ describe('UsersService', () => {
   const mockPrismaService = {
     users: {
       findFirst: jest.fn(),
+      findUnique: jest.fn(),
       update: jest.fn(),
+    },
+    user_external_accounts: {
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     community_members: {
       findMany: jest.fn(),
@@ -26,6 +31,11 @@ describe('UsersService', () => {
 
   const userId = '11111111-1111-1111-1111-111111111111';
 
+  const mockLocationsService = {
+    resolveLocation: jest.fn().mockResolvedValue(null),
+    upsertLocation: jest.fn().mockResolvedValue(null),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
@@ -33,6 +43,7 @@ describe('UsersService', () => {
         UsersService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: SessionService, useValue: mockSessionService },
+        { provide: LocationsService, useValue: mockLocationsService },
       ],
     }).compile();
 
@@ -143,6 +154,7 @@ describe('UsersService', () => {
           first_name: 'Johnny',
           name: 'Johnny Doe',
         }),
+        include: { location: true },
       });
     });
   });
@@ -156,7 +168,10 @@ describe('UsersService', () => {
       expect(result.success).toBe(true);
       expect(mockPrismaService.users.update).toHaveBeenCalledWith({
         where: { id: userId },
-        data: { deleted_at: expect.any(Date) },
+        data: expect.objectContaining({ deleted_at: expect.any(Date) }),
+      });
+      expect(mockPrismaService.user_external_accounts.deleteMany).toHaveBeenCalledWith({
+        where: { user_id: userId },
       });
       expect(mockSessionService.revokeAllUserSessions).toHaveBeenCalledWith(userId);
     });
@@ -182,6 +197,12 @@ describe('UsersService', () => {
 
     it('should throw NotFoundException if blocked in either direction', async () => {
       mockPrismaService.users.findFirst.mockResolvedValueOnce({ id: 'target-id' });
+      mockPrismaService.users.findUnique.mockResolvedValueOnce({
+        first_name: 'John',
+        last_name: 'Doe',
+        name: 'John Doe',
+        username: 'johndoe',
+      });
       (mockPrismaService as any).user_blocks = {
         findFirst: jest.fn().mockResolvedValueOnce({ blocker_id: 'target-id', blocked_id: userId }),
       };
@@ -197,6 +218,12 @@ describe('UsersService', () => {
 
     it('should follow target user and create notification', async () => {
       mockPrismaService.users.findFirst.mockResolvedValueOnce({ id: 'target-id' });
+      mockPrismaService.users.findUnique.mockResolvedValueOnce({
+        first_name: 'John',
+        last_name: 'Doe',
+        name: 'John Doe',
+        username: 'johndoe',
+      });
       (mockPrismaService as any).user_blocks = { findFirst: jest.fn().mockResolvedValueOnce(null) };
       (mockPrismaService as any).user_follows = {
         upsert: jest.fn().mockResolvedValueOnce({}),
@@ -220,6 +247,12 @@ describe('UsersService', () => {
 
     it('should block user and delete mutual follows', async () => {
       mockPrismaService.users.findFirst.mockResolvedValueOnce({ id: 'target-id' });
+      mockPrismaService.users.findUnique.mockResolvedValueOnce({
+        first_name: 'John',
+        last_name: 'Doe',
+        name: 'John Doe',
+        username: 'johndoe',
+      });
       (mockPrismaService as any).user_blocks = {
         upsert: jest.fn().mockResolvedValueOnce({}),
         deleteMany: jest.fn().mockResolvedValueOnce({ count: 1 }),

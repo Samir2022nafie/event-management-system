@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { CommunitiesService } from './communities.service';
 import { PrismaService } from '@/core/database/prisma.service';
+import { LocationsService } from '@/modules/locations/locations.service';
 
 describe('CommunitiesService', () => {
   let service: CommunitiesService;
@@ -39,6 +40,11 @@ describe('CommunitiesService', () => {
   const categoryId = '22222222-2222-2222-2222-222222222222';
   const communityId = '33333333-3333-3333-3333-333333333333';
 
+  const mockLocationsService = {
+    resolveLocation: jest.fn().mockResolvedValue(null),
+    upsertLocation: jest.fn().mockResolvedValue(null),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
@@ -47,6 +53,10 @@ describe('CommunitiesService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: LocationsService,
+          useValue: mockLocationsService,
         },
       ],
     }).compile();

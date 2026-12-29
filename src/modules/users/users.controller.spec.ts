@@ -68,7 +68,7 @@ describe('UsersController', () => {
   it('should soft delete caller account', async () => {
     const res = await controller.softDelete(user);
 
-    expect(mockUsersService.softDelete).toHaveBeenCalledWith('user-1');
+    expect(mockUsersService.softDelete).toHaveBeenCalledWith('user-1', undefined);
     expect(res.success).toBe(true);
   });
 

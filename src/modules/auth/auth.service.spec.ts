@@ -9,6 +9,9 @@ import { PasswordService } from './password.service';
 import { SessionService } from './session.service';
 import { PrismaService } from '@/core/database/prisma.service';
 import { ConfigService } from '@nestjs/config';
+import { EmailService } from '@/core/services/email/email.service';
+import { SMS_SERVICE } from '@/core/services/sms/sms.interface';
+import { LocationsService } from '@/modules/locations/locations.service';
 import { ErrorCode } from '@/core/common/enums';
 
 describe('AuthService', () => {
@@ -30,6 +33,7 @@ describe('AuthService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     $transaction: jest.fn((callback) => callback(mockPrismaService)),
   };
@@ -54,6 +58,22 @@ describe('AuthService', () => {
     }),
   };
 
+  const mockEmailService = {
+    sendOtpEmail: jest.fn().mockResolvedValue(undefined),
+    sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
+    sendSecurityCodeEmail: jest.fn().mockResolvedValue(undefined),
+  };
+
+  const mockLocationsService = {
+    resolveLocation: jest.fn().mockResolvedValue(null),
+    upsertLocation: jest.fn().mockResolvedValue(null),
+  };
+
+  const mockSmsService = {
+    sendOtp: jest.fn().mockResolvedValue({ success: true }),
+    sendSms: jest.fn().mockResolvedValue(true),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
@@ -63,6 +83,9 @@ describe('AuthService', () => {
         { provide: PasswordService, useValue: mockPasswordService },
         { provide: SessionService, useValue: mockSessionService },
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: EmailService, useValue: mockEmailService },
+        { provide: LocationsService, useValue: mockLocationsService },
+        { provide: SMS_SERVICE, useValue: mockSmsService },
       ],
     }).compile();
 

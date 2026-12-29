@@ -37,11 +37,17 @@ export const updateEventSchema = z
       .optional(),
     visibility: z.enum(['public', 'community', 'subcommunity']).optional(),
     maxParticipants: z.preprocess(
-      (val) => (val === null || val === undefined || val === '' ? null : Number(val)),
+      (val) => {
+        if (val === undefined) return undefined;
+        return val === null || val === '' ? null : Number(val);
+      },
       z.number().int().min(1, 'maxParticipants must be at least 1').nullable().optional(),
     ),
     max_participants: z.preprocess(
-      (val) => (val === null || val === undefined || val === '' ? null : Number(val)),
+      (val) => {
+        if (val === undefined) return undefined;
+        return val === null || val === '' ? null : Number(val);
+      },
       z.number().int().min(1, 'maxParticipants must be at least 1').nullable().optional(),
     ),
     price: z.preprocess(
@@ -68,30 +74,48 @@ export const updateEventSchema = z
       z.enum(['ETB', 'USD']).nullable().optional(),
     ),
     locationId: z.preprocess(
-      (val) => (val === '' || val === undefined ? null : val),
+      (val) => {
+        if (val === undefined) return undefined;
+        return val === '' ? null : val;
+      },
       uuidSchema.optional().nullable(),
     ),
     location_id: z.preprocess(
-      (val) => (val === '' || val === undefined ? null : val),
+      (val) => {
+        if (val === undefined) return undefined;
+        return val === '' ? null : val;
+      },
       uuidSchema.optional().nullable(),
     ),
     location: z.string().trim().max(255).optional().nullable(),
     locationName: z.string().trim().max(255).optional().nullable(),
     location_name: z.string().trim().max(255).optional().nullable(),
     latitude: z.preprocess(
-      (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+      (val) => {
+        if (val === undefined) return undefined;
+        return val === '' || val === null ? null : Number(val);
+      },
       z.number().min(-90).max(90).nullable().optional(),
     ),
     longitude: z.preprocess(
-      (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+      (val) => {
+        if (val === undefined) return undefined;
+        return val === '' || val === null ? null : Number(val);
+      },
       z.number().min(-180).max(180).nullable().optional(),
     ),
     subcommunityId: z.preprocess(
-      (val) => (val === '' || val === undefined ? null : val),
+      (val) => {
+        if (val === undefined) return undefined;
+        return val === '' ? null : val;
+      },
       uuidSchema.optional().nullable(),
     ),
     subcommunity_id: z.preprocess(
-      (val) => (val === '' || val === undefined ? null : val),
+      (val) => {
+        if (val === undefined) return undefined;
+        return val === '' ? null : val;
+      },
       uuidSchema.optional().nullable(),
     ),
   })

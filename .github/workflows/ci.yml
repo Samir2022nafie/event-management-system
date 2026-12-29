@@ -86,16 +86,26 @@ jobs:
             -e POSTGRES_PASSWORD=hobbyhub_secure_password \
             -e POSTGRES_DB=hobbyhub_db \
             postgres:16-alpine
-          sleep 5
+          for i in $(seq 1 15); do
+            if docker exec test-db pg_isready -U hobbyhub_user -d hobbyhub_db; then break; fi
+            sleep 2
+          done
           docker run -d --name test-app --network test-net -p 3000:3000 \
             -e NODE_ENV=production \
             -e DATABASE_URL="postgresql://hobbyhub_user:hobbyhub_secure_password@test-db:5432/hobbyhub_db?schema=public" \
             -e JWT_SECRET="test_jwt_secret_token_1234567890" \
             hobbyhub-backend:ci-test
-          sleep 8
+          SUCCESS=0
+          for i in $(seq 1 15); do
+            if curl -sf http://localhost:3000/api/v1/health; then
+              SUCCESS=1
+              break
+            fi
+            sleep 2
+          done
           docker ps
           docker logs test-app
-          curl -f http://localhost:3000/api/v1/health || exit 1
-          docker stop test-app test-db
-          docker rm test-app test-db
-          docker network rm test-net
+          docker stop test-app test-db || true
+          docker rm test-app test-db || true
+          docker network rm test-net || true
+          if [ "$SUCCESS" -ne 1 ]; then exit 1; fi

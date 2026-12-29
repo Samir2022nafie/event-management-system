@@ -59,6 +59,7 @@ describe('AuthController', () => {
     const dto = {
       username: 'johndoe',
       email: 'john@example.com',
+      phoneNumber: '+251911223344',
       password: 'password123',
       firstName: 'John',
       lastName: 'Doe',
@@ -100,7 +101,7 @@ describe('AuthController', () => {
     const dto = { phoneNumber: '+251911223344' };
     const res = await controller.verifyPhone(dto);
 
-    expect(mockAuthService.verifyPhone).toHaveBeenCalledWith(dto);
+    expect(mockAuthService.verifyPhone).toHaveBeenCalledWith(dto, undefined);
     expect(res.success).toBe(true);
   });
 
